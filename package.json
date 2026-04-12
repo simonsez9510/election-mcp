@@ -1,0 +1,24 @@
+{
+  "name": "election-mcp",
+  "version": "1.0.0",
+  "description": "중앙선거관리위원회 Open API MCP Server — 후보자, 당선인, 투·개표, 공약, 투표소, 코드정보",
+  "type": "module",
+  "main": "build/index.js",
+  "bin": {
+    "election-mcp": "build/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node build/index.js",
+    "test": "tsx test/run.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "tsx": "^4.19.0"
+  }
+}
