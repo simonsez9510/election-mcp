@@ -1,14 +1,15 @@
 /**
  * Election MCP 도구 등록
  *
- * 7개 도구:
+ * 8개 도구:
  * 1. get_election_codes — 선거 코드 목록 (필수 시작점)
  * 2. get_candidates — 정식 후보자 정보
  * 3. get_preliminary_candidates — 예비후보자 정보
  * 4. get_winners — 당선인 정보
- * 5. get_vote_results — 투·개표 현황
- * 6. get_pledges — 선거공약
- * 7. get_polling_stations — 투표소 정보
+ * 5. get_vote_results — 투·개표 현황 (투표율)
+ * 6. get_ballot_results — 개표 결과 (후보별 득표수)
+ * 7. get_pledges — 선거공약
+ * 8. get_polling_stations — 투표소 정보
  */
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
@@ -23,6 +24,7 @@ import * as voteResults from "./tools/vote-results.js";
 import * as pledges from "./tools/pledges.js";
 import * as pollingStations from "./tools/polling-stations.js";
 import * as preliminaryCandidates from "./tools/preliminary-candidates.js";
+import * as ballotResults from "./tools/ballot-results.js";
 
 interface ToolDef {
   name: string;
@@ -116,6 +118,25 @@ const TOOLS: ToolDef[] = [
       required: ["sgId", "sgTypecode"],
     },
     handler: voteResults.handler,
+  },
+  {
+    name: "get_ballot_results",
+    description:
+      "개표 결과 조회 — 후보자별 득표수·득표율 (지역별 상세). 대통령·시도지사·구시군장·국회의원·시도의원·구시군의원·교육감 등 전 선거 지원",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sgId: { type: "string", description: "선거ID (예: 20220601)" },
+        sgTypecode: { type: "string", description: SG_TYPE_DESC },
+        sdName: { type: "string", description: "시도명 (예: 경기도)" },
+        sggName: { type: "string", description: "선거구명 (예: 안산시) — 구시군장/의원 선거 시 사용" },
+        wiwName: { type: "string", description: "구시군명 (예: 안산시상록구) — 하위 지역 필터" },
+        pageNo: { type: "number", description: "페이지 번호" },
+        numOfRows: { type: "number", description: "페이지당 건수" },
+      },
+      required: ["sgId", "sgTypecode"],
+    },
+    handler: ballotResults.handler,
   },
   {
     name: "get_pledges",
