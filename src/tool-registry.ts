@@ -1,13 +1,14 @@
 /**
  * Election MCP 도구 등록
  *
- * 6개 도구:
- * 1. get_election_codes — 선거 코드 목록
- * 2. get_candidates — 후보자 정보
- * 3. get_winners — 당선인 정보
- * 4. get_vote_results — 투·개표 현황
- * 5. get_pledges — 선거공약
- * 6. get_polling_stations — 투표소 정보
+ * 7개 도구:
+ * 1. get_election_codes — 선거 코드 목록 (필수 시작점)
+ * 2. get_candidates — 정식 후보자 정보
+ * 3. get_preliminary_candidates — 예비후보자 정보
+ * 4. get_winners — 당선인 정보
+ * 5. get_vote_results — 투·개표 현황
+ * 6. get_pledges — 선거공약
+ * 7. get_polling_stations — 투표소 정보
  */
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
@@ -21,6 +22,7 @@ import * as winners from "./tools/winners.js";
 import * as voteResults from "./tools/vote-results.js";
 import * as pledges from "./tools/pledges.js";
 import * as pollingStations from "./tools/polling-stations.js";
+import * as preliminaryCandidates from "./tools/preliminary-candidates.js";
 
 interface ToolDef {
   name: string;
@@ -36,7 +38,7 @@ const TOOLS: ToolDef[] = [
   {
     name: "get_election_codes",
     description:
-      "선거 코드 목록 — 전체 선거 ID, 선거명, 선거일자. 다른 도구 호출 전에 sgId와 sgTypecode를 얻는 시작점",
+      "선거 코드 목록 — 전체 선거 ID, 선거명, 선거일자. ⚠️ 다른 도구 호출 전에 반드시 이 도구로 정확한 sgId를 먼저 확인 (추측 금지, 예: 20260603≠20260601)",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,6 +64,24 @@ const TOOLS: ToolDef[] = [
       required: ["sgId", "sgTypecode"],
     },
     handler: candidates.handler,
+  },
+  {
+    name: "get_preliminary_candidates",
+    description:
+      "예비후보자 정보 조회 — 선거 전 예비후보 등록 현황. 후보자등록 개시일 이후에는 조회 불가. sgId는 반드시 get_election_codes로 먼저 확인",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sgId: { type: "string", description: "선거ID — 반드시 get_election_codes로 먼저 확인 (예: 20260603)" },
+        sgTypecode: { type: "string", description: SG_TYPE_DESC },
+        sdName: { type: "string", description: "시도명 (예: 인천광역시, 경기도)" },
+        sggName: { type: "string", description: "선거구명 (예: 서구, 안산시)" },
+        pageNo: { type: "number", description: "페이지 번호" },
+        numOfRows: { type: "number", description: "페이지당 건수" },
+      },
+      required: ["sgId", "sgTypecode"],
+    },
+    handler: preliminaryCandidates.handler,
   },
   {
     name: "get_winners",
