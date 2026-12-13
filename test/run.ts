@@ -57,6 +57,12 @@ async function main(): Promise<void> {
       );
     }
 
+    const unknownArg = await harness.callTool("get_winners", { sgId: "20220601", sgTypecode: "3", sido: "서울특별시" });
+    assert(
+      unknownArg.isError && unknownArg.text.includes("알 수 없는 인자: sido") && unknownArg.text.includes("sdName") && !unknownArg.text.startsWith("[NOT_FOUND]"),
+      "스키마에 없는 인자는 허용 목록과 함께 거부"
+    );
+
     // ── 3. 선거 코드 조회 ──
     console.log("\n[3/9] get_election_codes 테스트");
     const codes = await harness.callTool("get_election_codes", { numOfRows: 5 });

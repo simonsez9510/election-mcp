@@ -185,6 +185,16 @@ export function registerTools(server: Server, client: ElectionApiClient): void {
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
     const tool = TOOLS.find((t) => t.name === name);
+    const knownTool = tool;
+    const allowedArgs = Object.keys((knownTool?.inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {});
+    const unknownArgs = knownTool && args && typeof args === "object" ? Object.keys(args).filter((k) => !allowedArgs.includes(k)) : [];
+    if (unknownArgs.length > 0) {
+      const text =
+        allowedArgs.length > 0
+          ? `인자 오류 — 알 수 없는 인자: ${unknownArgs.join(", ")} (허용: ${allowedArgs.join(", ")}). 스키마의 인자 이름으로 다시 호출하십시오.`
+          : `인자 오류 — 알 수 없는 인자: ${unknownArgs.join(", ")}. 이 도구는 인자를 받지 않으니 인자 없이 다시 호출하십시오.`;
+      return { content: [{ type: "text" as const, text }], isError: true };
+    }
 
     if (!tool) {
       return {
