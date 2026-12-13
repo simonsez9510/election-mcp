@@ -7,6 +7,28 @@
  */
 
 const BASE_URL = "http://apis.data.go.kr/9760000";
+
+export class NotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+// @allow INFO-03(데이터 없음)만 [NOT_FOUND]로 바꾼다. 인증·서버 오류는 원래 메시지 그대로 둔다.
+export function errorResult(label: string, error: unknown, retry: string) {
+  const msg = error instanceof Error ? error.message : String(error);
+  const text = error instanceof NotFoundError
+    ? `[NOT_FOUND] ${label} 0건. 자료가 없다고 단정하거나 기억으로 답을 만들지 말 것. 다음 시도: ${retry}`
+    : `${label} 실패: ${msg}`;
+  return { content: [{ type: "text" as const, text }], isError: true };
+}
+
+export function pledgeHint(sgId: string, sgTypecode: string, rows: { 후보자ID?: unknown }[]): string {
+  const first = rows.find((r) => r.후보자ID)?.후보자ID;
+  if (!first) return "";
+  return `\n\n다음: get_pledges(sgId="${sgId}", sgTypecode="${sgTypecode}", cnddtId="${first}")로 공약을 조회할 수 있다. 공약을 등록한 후보만 나오고, 없으면 [NOT_FOUND]다(첫 후보 기준 — 다른 후보는 그 후보자ID로 바꿔 호출).`;
+}
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 30000;
 const MAX_RESPONSE_LENGTH = 50000;
@@ -110,6 +132,9 @@ export class ElectionApiClient {
       const body = resp.body as Record<string, unknown> | undefined;
 
       // 에러 응답 확인
+      if (header?.resultCode === "INFO-03") {
+        throw new NotFoundError(String(header.resultMsg ?? "데이터 없음"));
+      }
       if (header?.resultCode && header.resultCode !== "INFO-00" && header.resultCode !== "00") {
         throw new Error(`API 에러 [${header.resultCode}]: ${header.resultMsg}`);
       }

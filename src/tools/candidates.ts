@@ -5,7 +5,7 @@
  * 응답: 기호, 정당, 이름, 생년월일, 학력, 경력 등
  */
 import { z } from "zod";
-import { ElectionApiClient, formatRows, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, formatRows, truncateResponse, errorResult, pledgeHint } from "../lib/api-client.js";
 
 export const schema = z.object({
   sgId: z.string().describe("선거ID (예: 20220601 = 2022 지방선거, 20240410 = 22대 총선)"),
@@ -37,6 +37,7 @@ export async function handler(api: ElectionApiClient, args: Input) {
       기호: item.giho,
       정당: item.jdName,
       이름: item.name,
+      후보자ID: item.huboid,
       성별: item.gender,
       생년월일: item.birthday,
       나이: item.age,
@@ -50,11 +51,10 @@ export async function handler(api: ElectionApiClient, args: Input) {
     }));
 
     const title = `후보자 목록 - ${args.sgId} (전체 ${result.totalCount || 0}건)`;
-    const text = truncateResponse(formatRows(rows as Record<string, unknown>[], title));
+    const text = truncateResponse(formatRows(rows as Record<string, unknown>[], title)) + pledgeHint(args.sgId, args.sgTypecode, rows);
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `후보자 조회 실패: ${msg}` }], isError: true };
+    return errorResult("후보자 조회", error, "sdName·sggName을 빼거나 정확한 명칭(예: 서울특별시)으로 바꾸고, sgId는 get_election_codes로 확인한 뒤 다시 조회하십시오.");
   }
 }

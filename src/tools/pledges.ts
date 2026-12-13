@@ -4,7 +4,7 @@
  * 후보자별 공약 조회 — cnddtId(후보자ID)가 필수
  */
 import { z } from "zod";
-import { ElectionApiClient, formatRows, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, formatRows, truncateResponse, errorResult } from "../lib/api-client.js";
 
 export const schema = z.object({
   sgId: z.string().describe("선거ID (예: 20220601)"),
@@ -33,7 +33,6 @@ export async function handler(api: ElectionApiClient, args: Input) {
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `선거공약 조회 실패: ${msg}` }], isError: true };
+    return errorResult("선거공약 조회", error, "공약 자료가 없는 후보·선거가 있다(공약을 등록한 후보만 나온다). cnddtId는 get_candidates·get_winners 출력의 후보자ID를 그대로 넣었는지 확인하십시오.");
   }
 }

@@ -127,6 +127,58 @@ async function main(): Promise<void> {
     });
     assert(!stations.isError, "투표소 조회 에러 없음");
 
+    // ── 10. 체인: 당선인 → 공약 ──
+    console.log("\n[10] 당선인 출력의 후보자ID로 get_pledges까지 이어진다");
+    const props = new Map(tools.map((t) => [t.name, new Set(Object.keys((t.inputSchema as { properties?: object })?.properties ?? {}))]));
+    const strayArgs = (text: string): string[] => {
+      const bad: string[] = [];
+      for (const m of text.matchAll(/\b([a-z][A-Za-z_]*)\(([^)]*)\)/g)) {
+        const allowed = props.get(m[1]);
+        if (!allowed) continue;
+        for (const a of m[2].replace(/"[^"]*"/g, '""').matchAll(/\b([A-Za-z_]+)\s*=/g)) {
+          if (!allowed.has(a[1])) bad.push(`${m[1]}.${a[1]}`);
+        }
+      }
+      return bad;
+    };
+    const seoulWin = await harness.callTool("get_winners", { sgId: "20220601", sgTypecode: "4", sdName: "서울특별시", numOfRows: 1 });
+    const idMatch = seoulWin.text.match(/후보자ID\*\*: (\d+)/);
+    assert(idMatch !== null, "당선인 출력에 후보자ID");
+    const hint = seoulWin.text.match(/get_pledges\(([^)]*)\)/);
+    assert(hint !== null && hint[1].includes(`cnddtId="${idMatch?.[1]}"`), "get_pledges 안내에 첫 후보자ID");
+    assert(hint !== null && hint[1].includes('sgId="20220601"') && hint[1].includes('sgTypecode="4"'), "get_pledges 안내에 조회한 sgId·sgTypecode");
+    const hinted = Object.fromEntries([...(hint?.[1] ?? "").matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+    assert(strayArgs(seoulWin.text).length === 0, `안내 인자 ⊆ 스키마 (${strayArgs(seoulWin.text).join(",")})`);
+    const pledges = await harness.callTool("get_pledges", hinted);
+    assert(!pledges.isError, "안내대로 부른 공약 조회 성공");
+    const candOut = await harness.callTool("get_candidates", { sgId: "20220601", sgTypecode: "4", sdName: "서울특별시", numOfRows: 1 });
+    assert(/후보자ID\*\*: \d+/.test(candOut.text), "후보자 출력에도 후보자ID");
+    assert(/get_pledges\(sgId="20220601", sgTypecode="4", cnddtId="\d+"\)/.test(candOut.text), "후보자 출력에도 get_pledges 안내");
+
+    // ── 11. 0건은 [NOT_FOUND] ──
+    console.log("\n[11] 0건은 [NOT_FOUND]와 재시도 안내");
+    const noCand = await harness.callTool("get_candidates", { sgId: "20220601", sgTypecode: "4", sdName: "없는도" });
+    assert(noCand.isError && noCand.text.startsWith("[NOT_FOUND]"), "후보자 0건 [NOT_FOUND]");
+    assert(noCand.text.includes("단정"), "추측 금지 경고");
+    const candProps = props.get("get_candidates") ?? new Set<string>();
+    const mentioned = [...noCand.text.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)].map((m) => m[0]).filter((w) => w !== "NOT_FOUND");
+    const unknown = mentioned.filter((w) => !candProps.has(w) && !props.has(w));
+    assert(mentioned.length > 0 && unknown.length === 0, `재시도 안내의 영문 식별자 ⊆ get_candidates 인자·도구명 (${unknown.join(",")})`);
+    const noPledge = await harness.callTool("get_pledges", { sgId: "20220601", sgTypecode: "4", cnddtId: "1" });
+    assert(noPledge.isError && noPledge.text.startsWith("[NOT_FOUND]"), "공약 0건 [NOT_FOUND]");
+    assert(noPledge.text.includes("공약 자료가 없는"), "공약 자료 부재 가능성 안내");
+
+    console.log("\n[12] 데이터 없음이 아닌 오류는 [NOT_FOUND]가 아니다");
+    const badKey = new McpTestHarness("build/index.js", { ELECTION_API_KEY: "invalid-key" });
+    let authErr = { text: "", isError: false };
+    try {
+      await badKey.start();
+      authErr = await badKey.callTool("get_candidates", { sgId: "20220601", sgTypecode: "4" });
+    } finally {
+      await badKey.stop();
+    }
+    assert(authErr.isError && authErr.text.startsWith("후보자 조회 실패:"), `잘못된 키는 일반 오류 (${authErr.text.slice(0, 80)})`);
+
     // ── 결과 요약 ──
     console.log("\n" + "=".repeat(50));
     console.log(`결과: ${passed} PASS / ${failed} FAIL (총 ${passed + failed}건)`);

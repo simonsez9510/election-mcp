@@ -5,7 +5,7 @@
  * 주의: 후보자등록 개시일 이후에는 조회 불가
  */
 import { z } from "zod";
-import { ElectionApiClient, formatRows, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, formatRows, truncateResponse, errorResult } from "../lib/api-client.js";
 
 export const schema = z.object({
   sgId: z.string().describe("선거ID (예: 20260603 = 2026 지방선거) — 반드시 get_election_codes로 먼저 확인"),
@@ -54,7 +54,6 @@ export async function handler(api: ElectionApiClient, args: Input) {
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `예비후보자 조회 실패: ${msg}` }], isError: true };
+    return errorResult("예비후보자 조회", error, "후보자등록 개시일 이후에는 예비후보가 조회되지 않으니 get_candidates를 쓰십시오. 그 전이라면 sdName·sggName을 빼거나 정확한 명칭으로 바꾸고, sgId는 get_election_codes로 확인한 뒤 다시 조회하십시오.");
   }
 }

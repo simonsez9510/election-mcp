@@ -5,7 +5,7 @@
  * 응답의 jd01~50=정당, hbj01~50=후보자명, dugsu01~50=득표수.
  */
 import { z } from "zod";
-import { ElectionApiClient, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, truncateResponse, errorResult } from "../lib/api-client.js";
 
 export const schema = z.object({
   sgId: z.string().describe("선거ID (예: 20220601)"),
@@ -88,7 +88,6 @@ export async function handler(api: ElectionApiClient, args: Input) {
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `개표 결과 조회 실패: ${msg}` }], isError: true };
+    return errorResult("개표 결과 조회", error, "sdName·sggName·wiwName을 빼거나 정확한 명칭으로 바꾸고, sgId는 get_election_codes로 확인한 뒤 다시 조회하십시오.");
   }
 }

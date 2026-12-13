@@ -5,7 +5,7 @@
  * 가장 기본 도구 — 다른 도구에서 sgId, sgTypecode 파라미터를 얻기 위해 먼저 호출
  */
 import { z } from "zod";
-import { ElectionApiClient, formatRows, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, formatRows, truncateResponse, errorResult } from "../lib/api-client.js";
 
 export const schema = z.object({
   pageNo: z.number().default(1).describe("페이지 번호"),
@@ -33,7 +33,6 @@ export async function handler(api: ElectionApiClient, args: Input) {
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `선거 코드 조회 실패: ${msg}` }], isError: true };
+    return errorResult("선거 코드 조회", error, "pageNo를 1로 되돌려 다시 조회하십시오.");
   }
 }

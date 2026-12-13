@@ -2,7 +2,7 @@
  * 투·개표 정보 조회 (VoteXmntckInfoInqireService2/getVoteSttusInfoInqire)
  */
 import { z } from "zod";
-import { ElectionApiClient, formatRows, truncateResponse } from "../lib/api-client.js";
+import { ElectionApiClient, formatRows, truncateResponse, errorResult } from "../lib/api-client.js";
 
 export const schema = z.object({
   sgId: z.string().describe("선거ID (예: 20220601)"),
@@ -33,7 +33,6 @@ export async function handler(api: ElectionApiClient, args: Input) {
 
     return { content: [{ type: "text" as const, text }] };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    return { content: [{ type: "text" as const, text: `투·개표 조회 실패: ${msg}` }], isError: true };
+    return errorResult("투·개표 조회", error, "sdName·wiwName을 빼거나 정확한 명칭으로 바꾸고, sgId는 get_election_codes로 확인한 뒤 다시 조회하십시오.");
   }
 }
