@@ -2,6 +2,7 @@
   "name": "election-mcp",
   "version": "1.0.0",
   "description": "중앙선거관리위원회 Open API MCP Server — 후보자, 당선인, 투·개표, 공약, 투표소, 코드정보",
+  "license": "MIT",
   "type": "module",
   "main": "build/index.js",
   "bin": {
